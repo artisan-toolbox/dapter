@@ -259,7 +259,7 @@ Base64 is an encoding. Share links expose their criteria to recipients and brows
 
 ### Create a share link in PHP
 
-The current source preview adds `ArtisanToolbox\Dapter\SharesDataSource`. Use it directly on the concrete source class. The destination page must mount that source with protocol 2. Adding the trait changes the source version, which expires older links and saved state for that source.
+Dapter 1.0.0-beta.5 adds `ArtisanToolbox\Dapter\SharesDataSource`. Use it directly on the concrete source class. The destination page must mount that source with protocol 2. Adding the trait changes the source version, which expires older links and saved state for that source.
 
 For a `Campaigns` source with a `name` field that allows `StartsWith` and a Laravel `campaigns.index` route, generate a link in an authorized web request:
 
@@ -280,7 +280,7 @@ Use `search()` for global search, `globalFilter()` and `filter()` for declared f
 
 ### Request a server-generated link from Vue
 
-The same source preview exports `useDapter` from `@artisan-toolbox/dapter`. Use it in an Inertia Vue page with Ziggy and the Laravel web session enabled. Include `dapter.share` if your Ziggy configuration limits the route list. The source must use `SharesDataSource`. In a user action, call the builder with JSON route parameters and string enum values:
+Dapter 1.0.0-beta.5 exports `useDapter` from `@artisan-toolbox/dapter`. Use it in an Inertia Vue page with Ziggy and the Laravel web session enabled. Include `dapter.share` if your Ziggy configuration limits the route list. The source must use `SharesDataSource`. In a user action, call the builder with JSON route parameters and string enum values:
 
 ```js
 import { useDapter } from '@artisan-toolbox/dapter';

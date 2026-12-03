@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.0-beta.5] - 2026-12-03
+
+### Features
+
+- **Generate shareable Dapter listing URLs on the server** (`3f72f05`)
+  Concrete PHP data sources can opt in directly with `SharesDataSource` and call `share()` to configure a listing's search, filters, sorting, and pagination. The `DataShare` builder authorizes and executes a read, then uses the normalized state accepted by that read to produce an absolute URL with `toString()` or a Laravel redirect with `toRedirect()`. It supports named routes and safe literal destinations, explicit source aliases, adapter-scoped state keys, and removal of selected state keys. URL generation preserves unrelated query pairs and fragments, rejects unsafe destinations and changes that would invalidate existing Laravel signatures, and omits the share token when the accepted state matches the defaults.
+
+JavaScript callers can use `useDapter(source).share(route, parameters?)` and the exported `DataShareBuilder` to request a link without mounting a listing or visiting the destination. The versioned JSON `dapter.share` route uses the web session and Laravel's native CSRF protection, validates an allowlist of operations, and authorizes through the source's guard without changing the default guard. For mounted listings, version-2 reads return an `s1.` share token only when both browser-state and share-token headers are set to `1`; `handle.share()` can reuse that token without navigating or issuing another read.
+
+Documentation explains the PHP opt-in and destination requirements. Feature and frontend tests cover authorization, request validation, normalized state, pagination and cursor handling, URL safety, and token reuse. The destination must mount the source with protocol 2. Adding `SharesDataSource` changes the source version, so existing links and saved state for that source expire.
+
+### Tests
+
+- **Support the minimum Pest version in share-link tests** (`410dab9`)
+  Updates the share-link tests to run on the project's minimum supported Pest version, so contributors can run the suite without upgrading Pest. This is a test-only compatibility change; it does not affect the share-link API or runtime behavior.
+
+### Continuous Integration
+
+- Require the main CI matrix and native database workflow before publishing a release with Maintainer.
+
+- **Remove the changelog-update workflow** (`2b279f7`)
+  Deletes `.github/workflows/update-changelog.yml`, so GitHub Actions no longer runs the automated changelog update defined by that workflow. This does not change Dapter's runtime behavior.
+
 ## [1.0.0-beta.4] - 2026-11-20
 
 ### Continuous Integration
@@ -27,12 +50,6 @@ Replace the standalone PHP analysis, lint, and unit-test steps and the frontend 
   Replace the Preview badge in the maintained README header with a version badge linked to GitHub Releases and a Packagist badge linked to the Dapter package. Update the Composer example to use `composer require 'artisan-toolbox/dapter:@beta' tightenco/ziggy` instead of pinning Dapter to a specific beta and specifying an explicit Ziggy constraint. The package-scoped flag lets Composer select a compatible Dapter prerelease without broadening stability for the whole project. Keep the npm commands unchanged and direct readers to the installation guide for dependency requirements, Vite setup, and protocol guidance rather than duplicating them in the README. Clarify that authentication is required by default and that the example's public attribute permits guest access. Note that the public API may change before the first stable release. No runtime changes.
 
 ## Unreleased
-
-- Require the main CI matrix and native database workflow before publishing a release with Maintainer.
-
-- Export `useDapter(source).share()` for Vue callers that need to request a share link from Laravel without mounting a listing. It mirrors the PHP share builder and resolves its URL or redirects after an authorized backend read.
-
-- Generate portable share URLs from concrete PHP data sources that use `SharesDataSource`. Configure the destination and listing criteria with `DataShare` and return an absolute URL or a Laravel redirect. Vue uses the token from its accepted read when supported and still exports links synchronously.
 
 - Test PHP 8.5 and 8.6 in CI with the Maintainer 1.14.4 setup action.
 
