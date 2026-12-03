@@ -28,6 +28,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Assert;
 
 require_once __DIR__.'/../Fixtures/SharedSources.php';
 
@@ -158,9 +159,13 @@ it('reuses actual cursor scope, principal, and expiration while sharing the acce
     expect(fn (): string => $share->toString())->toThrow(DapterException::class);
     auth()->forgetGuards();
     $this->travel(16)->minutes();
-    expect(fn (): string => $share->toString())->toThrow(function (DapterException $exception): void {
+
+    try {
+        $share->toString();
+        Assert::fail('An expired cursor must reject the share.');
+    } catch (DapterException $exception) {
         expect($exception->status)->toBe(409);
-    });
+    }
 });
 
 it('retains the order of global filter handlers when a token is restored', function (): void {
