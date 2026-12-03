@@ -40,6 +40,37 @@ try {
         $expected[] = 'src/'.str_replace('\\', '/', $file->getRelativePathname());
     }
 
+    // Pest omits trait files. Check their native declarations before counting them.
+    foreach (array_diff($expected, $covered) as $path) {
+        $name = 'ArtisanToolbox\\Dapter\\'.str_replace('/', '\\', substr($path, 4, -4));
+
+        if (! trait_exists($name)) {
+            continue;
+        }
+        $trait = new ReflectionClass($name);
+
+        if (realpath($root.'/'.$path) !== $trait->getFileName()) {
+            continue;
+        }
+
+        foreach ($trait->getMethods() as $method) {
+            if (! $method->isConstructor() && ! $method->isDestructor() && ! $method->hasReturnType()) {
+                throw new RuntimeException("Missing return type on {$name}::{$method->name}().");
+            }
+            foreach ($method->getParameters() as $parameter) {
+                if (! $parameter->hasType()) {
+                    throw new RuntimeException("Missing parameter type on {$name}::{$method->name}() for {$parameter->name}.");
+                }
+            }
+        }
+        foreach ([...$trait->getProperties(), ...$trait->getReflectionConstants()] as $member) {
+            if (! $member->hasType()) {
+                throw new RuntimeException("Missing declaration type on {$name}::{$member->name}.");
+            }
+        }
+        $covered[] = $path;
+    }
+
     $missing = array_diff($expected, $covered);
 
     if ($missing !== []) {

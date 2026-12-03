@@ -198,6 +198,7 @@ export type BrowserStatePolicy = {
 };
 export type PageV2 = Omit<LegacyPage, 'requested' | 'state' | 'paging'> & {
     readonly browserState?: BrowserStatePolicy;
+    readonly shareToken?: string;
     readonly requested: SourceRequestedStateV2;
     readonly state: AcceptedStateV2<PagingPosition>;
     readonly paging: LegacyPage['paging'] | AdvancedResultPaging;
@@ -946,11 +947,20 @@ export function parsePageV2(value: unknown): PageV2 {
     exact(
         input,
         ['version', 'data', 'requested', 'state', 'paging', 'capabilities', 'metadata'],
-        ['actions', 'browserState'],
+        ['actions', 'browserState', 'shareToken'],
     );
     const browserState = Object.hasOwn(input, 'browserState')
         ? { browserState: parseBrowserState(input.browserState) }
         : {};
+    const { shareToken: token, ...base } = input;
+    if (
+        Object.hasOwn(input, 'shareToken') &&
+        (!browserState.browserState ||
+            typeof token !== 'string' ||
+            !/^s1\.[A-Za-z0-9_-]+$/.test(token))
+    )
+        throw new Error('Invalid share token');
+    const share = typeof token === 'string' ? { shareToken: token } : {};
     if (input.version !== 2) throw new Error('Invalid version');
     const definition = parseDefinition(input.capabilities),
         requested = parseRequestedV2(input.requested, definition);
@@ -1067,6 +1077,7 @@ export function parsePageV2(value: unknown): PageV2 {
             throw new Error('Invalid empty cursor window');
         return freeze({
             ...browserState,
+            ...share,
             data: input.data,
             requested,
             state: { order: acceptedOrder, paging: requested.paging },
@@ -1077,9 +1088,9 @@ export function parsePageV2(value: unknown): PageV2 {
             ...(Object.hasOwn(input, 'actions') ? { actions: parseActions(input.actions) } : {}),
         });
     }
-    const { metadata: _metadata, browserState: _policy, ...base } = input;
+    const { metadata: _metadata, browserState: _policy, ...legacyBase } = base;
     const legacy = {
-        ...base,
+        ...legacyBase,
         version: 1,
         requested: {
             version: 1,
@@ -1106,6 +1117,7 @@ export function parsePageV2(value: unknown): PageV2 {
     return freeze({
         ...parseLegacy(legacy),
         ...browserState,
+        ...share,
         requested,
         state: { order: acceptedOrder, paging: requested.paging },
         definition,

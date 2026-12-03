@@ -257,6 +257,44 @@ Call `const link = catalog.share()` from a user action to create a portable abso
 
 Base64 is an encoding. Share links expose their criteria to recipients and browser history. Every restored request still runs server authorization. A local UUID works only where that browser has its matching storage record. If storage is unavailable or full, reads continue without publishing a dangling UUID.
 
+### Create a share link in PHP
+
+The current source preview adds `ArtisanToolbox\Dapter\SharesDataSource`. Use it directly on the concrete source class. The destination page must mount that source with protocol 2. Adding the trait changes the source version, which expires older links and saved state for that source.
+
+For a `Campaigns` source with a `name` field that allows `StartsWith` and a Laravel `campaigns.index` route, generate a link in an authorized web request:
+
+```php
+use App\DataSources\Campaigns;
+use ArtisanToolbox\Dapter\Enums\MatchType;
+
+$share = Campaigns::share('campaigns.index')
+    ->searchField('name', 'summer', MatchType::StartsWith)
+    ->page(2);
+
+$url = $share->toString();
+```
+
+Return `$share->toRedirect()` from a controller to redirect to the generated URL. For a literal application URL, call `Campaigns::share($url)->asUrl()`. Use `sourceAlias()` for a registered alias of the same concrete class and `adapterId()` to match an explicit Vue adapter id. Pass the exact keys of sibling listings to `withoutStateKeys()` when those keys appear in the supplied destination. Use the same source declarations and criteria as the destination. The package authorizes the read and resolves the accepted page before generating the token.
+
+Use `search()` for global search, `globalFilter()` and `filter()` for declared filters, and `searchMatch()` for grouping. Use `orderBy()` and `thenBy()` for field order or `orderPreset()` for a declared preset. Use `perPage()` and `page()` for size and numbered position. `cursor()` accepts a cursor issued for the same criteria and reader. Each opened link goes through authorization in the recipient's context. See [Generate the link in Laravel](https://atb.dev.br/docs/dapter/vue-navigation#share-from-laravel).
+
+### Request a server-generated link from Vue
+
+The same source preview exports `useDapter` from `@artisan-toolbox/dapter`. Use it in an Inertia Vue page with Ziggy and the Laravel web session enabled. Include `dapter.share` if your Ziggy configuration limits the route list. The source must use `SharesDataSource`. In a user action, call the builder with JSON route parameters and string enum values:
+
+```js
+import { useDapter } from '@artisan-toolbox/dapter';
+
+const share = useDapter('Campaigns')
+    .share('campaigns.index')
+    .searchField('name', 'summer', 'starts_with')
+    .page(2);
+
+const url = await share.toString();
+```
+
+Await `share.toRedirect()` to navigate to the generated URL in the current tab. Both terminal methods send a request to Laravel, which authorizes the source, resolves the state, and generates the link. Handle rejected promises for unavailable sources, invalid criteria, and failed requests. Use `catalog.share()` when you already have an accepted listing and want its URL synchronously. See [Request a server-generated link from Vue](https://atb.dev.br/docs/dapter/vue-navigation#share-from-vue).
+
 Search and normalization replace history. Page, size, order, and filter changes push history. Back and Forward restore criteria. Public Inertia client visits are asynchronous. An already accepted visit may briefly publish an obsolete URL or add a history entry before a guarded correction converges. The correction does not publish obsolete rows or issue another data read. Unrelated query parameters, fragments, and Inertia page state remain intact.
 
 Pass `scrollContainer` as an HTMLElement, ref, or getter returning an element or null. Dapter resets only that container after a winning criteria, page, or size render. Reload preserves its offset. History restores its recorded offset after rendering. A temporarily null target does not fall back to the window. Dapter does not scroll the body. See [Save catalog navigation](https://atb.dev.br/docs/dapter/vue-navigation).

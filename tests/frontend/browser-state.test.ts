@@ -50,6 +50,14 @@ async function drain() {
     await settle();
     await settle();
 }
+function negotiatedToken(state: RequestedStateV2): string {
+    return (
+        's1.' +
+        Buffer.from(
+            JSON.stringify({ state, source: 'Products', version: browserState.version }),
+        ).toString('base64url')
+    );
+}
 beforeEach(() => {
     request.mockReset();
     http.setClient({ request });
@@ -144,6 +152,41 @@ it('publishes immutable local references and shares only the accepted Unicode cr
     await drain();
     expect(location.href).toBe(clean);
     expect(storage.length).toBe(0);
+});
+
+it('uses the negotiated PHP token without navigating or requesting another read', async () => {
+    const { location } = browserAt(clean);
+    request.mockImplementation(async (config) => {
+        const { state = intent() }: { state?: RequestedStateV2 } = JSON.parse(String(config.data));
+        return respond({ ...page(state), browserState, shareToken: negotiatedToken(state) });
+    });
+    const adapter = owner();
+    await drain();
+    expect(request.mock.calls[0]?.[0].headers).toHaveProperty('X-Dapter-Share-Token', '1');
+    expect(adapter.handle.share()).toBe(clean);
+    await adapter.handle.replaceState(searched);
+    await drain();
+    const calls = request.mock.calls.length;
+    const localUrl = location.href;
+    expect(adapter.handle.share()).toBe(urlWith(negotiatedToken(searched)));
+    expect(request).toHaveBeenCalledTimes(calls);
+    expect(location.href).toBe(localUrl);
+});
+
+it('keeps the negotiated token for the start of the infinite window', async () => {
+    browserAt(clean);
+    request.mockImplementation(async (config) => {
+        const { state = intent() }: { state?: RequestedStateV2 } = JSON.parse(String(config.data));
+        return respond({ ...page(state), browserState, shareToken: negotiatedToken(state) });
+    });
+    const { handle, unmount } = mount({ id: 'browse', protocol: 2, url: true, infinite: true });
+    cleanups.push(unmount);
+    await drain();
+    await handle.replaceState(searched);
+    await drain();
+    expect(await handle.infinite?.append()).toEqual({ status: 'success' });
+    expect(handle.paging.current).toBe(2);
+    expect(handle.share()).toBe(urlWith(negotiatedToken(searched)));
 });
 
 it.each([

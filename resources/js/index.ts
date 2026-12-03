@@ -19,6 +19,7 @@ export type {
     ReadonlyDeep,
 } from './adapter.js';
 export { useDataAdapter, type DataAdapterOptions } from './useDataAdapter.js';
+export { useDapter, type DataShareBuilder } from './useDapter.js';
 
 export type {
     AdapterDefinition,

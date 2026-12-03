@@ -42,7 +42,7 @@ final readonly class ReadIntent
         }
 
         if ($input instanceof stdClass && ($input->version ?? null) === 2) {
-            self::jsonNumbers($json);
+            JsonNumbers::validate($json);
 
             return self::v2($input);
         }
@@ -439,22 +439,6 @@ final readonly class ReadIntent
         $keys = array_keys(get_object_vars($value));
 
         return array_diff($required, $keys) === [] && array_diff($keys, [...$required, ...$optional]) === [];
-    }
-
-    private static function jsonNumbers(string $json): void
-    {
-        preg_match_all('/"(?:[^"\\\\]|\\\\.)*"|(-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/s', $json, $tokens, PREG_SET_ORDER);
-        foreach ($tokens as $token) {
-            if (! isset($token[1])) {
-                continue;
-            }
-            $value = (float) $token[1];
-            $significand = explode('e', strtolower($token[1]))[0];
-
-            if (! is_finite($value) || abs($value) > 9007199254740991 || ($value == 0.0 && preg_match('/[1-9]/', $significand))) {
-                throw DapterException::validation();
-            }
-        }
     }
 
     private static function safeNumbers(mixed $value): void

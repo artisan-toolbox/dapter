@@ -32,7 +32,7 @@ return [
         ],
     ],
     'release' => [
-        'workflow' => 'tests.yml',
+        'workflow' => ['tests.yml', 'backend-databases.yml'],
     ],
     'quality' => [
         'fix' => [

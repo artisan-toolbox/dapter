@@ -1621,8 +1621,15 @@ function parsePageV2(value) {
 		"paging",
 		"capabilities",
 		"metadata"
-	], ["actions", "browserState"]);
+	], [
+		"actions",
+		"browserState",
+		"shareToken"
+	]);
 	const browserState = Object.hasOwn(input, "browserState") ? { browserState: parseBrowserState(input.browserState) } : {};
+	const { shareToken: token, ...base } = input;
+	if (Object.hasOwn(input, "shareToken") && (!browserState.browserState || typeof token !== "string" || !/^s1\.[A-Za-z0-9_-]+$/.test(token))) throw new Error("Invalid share token");
+	const share = typeof token === "string" ? { shareToken: token } : {};
 	if (input.version !== 2) throw new Error("Invalid version");
 	const definition = parseDefinition(input.capabilities), requested = parseRequestedV2(input.requested, definition);
 	const state = object(input.state);
@@ -1694,6 +1701,7 @@ function parsePageV2(value) {
 		if (paging.mode === "cursor" && input.data.length === 0 && (paging.has_previous || paging.has_next)) throw new Error("Invalid empty cursor window");
 		return freeze({
 			...browserState,
+			...share,
 			data: input.data,
 			requested,
 			state: {
@@ -1707,10 +1715,10 @@ function parsePageV2(value) {
 			...Object.hasOwn(input, "actions") ? { actions: parseActions(input.actions) } : {}
 		});
 	}
-	const { metadata: _metadata, browserState: _policy, ...base } = input;
+	const { metadata: _metadata, browserState: _policy, ...legacyBase } = base;
 	return freeze({
 		...parsePage({
-			...base,
+			...legacyBase,
 			version: 1,
 			requested: {
 				version: 1,
@@ -1741,6 +1749,7 @@ function parsePageV2(value) {
 			}
 		}),
 		...browserState,
+		...share,
 		requested,
 		state: {
 			order: acceptedOrder,
@@ -2069,6 +2078,7 @@ function acceptWindow(previous, incoming, append, enabled) {
 		...incoming,
 		window: {
 			start: incoming.page.requested,
+			...incoming.page.shareToken ? { shareToken: incoming.page.shareToken } : {},
 			consumed: [boundary(incoming.page.requested)],
 			stopped: false
 		}
@@ -2474,11 +2484,11 @@ function createBrowser(options) {
 			if (defaultState) sweepSnapshots(options.source, policy);
 		},
 		candidate,
-		share(snapshot) {
+		share(snapshot, portableToken) {
 			if (!owner.alive || !policy || !defaults) return null;
 			const target = new URL(window.location.href);
 			for (const key of owners.keys()) target.searchParams.delete(key);
-			if (stateKey(snapshot) !== defaults) target.searchParams.set(owner.key, shareToken(options.source, policy.version, snapshot));
+			if (stateKey(snapshot) !== defaults) target.searchParams.set(owner.key, portableToken ?? shareToken(options.source, policy.version, snapshot));
 			return target.href;
 		},
 		async publish(snapshot, reason, current) {
@@ -3026,6 +3036,7 @@ function createV2Controller(props) {
 				const response = await form.post(route("dapter.data", { source: props.source }), {
 					...props.url !== false ? { headers: {
 						"X-Dapter-Browser-State": "1",
+						"X-Dapter-Share-Token": "1",
 						...expectedVersion ? { "X-Dapter-State-Version": expectedVersion } : {}
 					} } : {},
 					onError: (errors) => {
@@ -3429,7 +3440,9 @@ function createV2Controller(props) {
 			resetContext: own(resetContext),
 			share: () => {
 				const accepted = session.value.accepted;
-				return mounted && captured === epoch && accepted ? browser.share(accepted.window?.start ?? accepted.page.requested) : null;
+				if (!mounted || captured !== epoch || !accepted) return null;
+				const { page, window } = accepted;
+				return window ? browser.share(window.start, window.shareToken) : browser.share(page.requested, page.shareToken);
 			},
 			restartPolling: () => {
 				if (mounted && captured === epoch) restartPolling();
@@ -4025,8 +4038,62 @@ var DataAdapter_default = /* @__PURE__ */ defineComponent({
 		};
 	}
 });
+// resources/js/useDapter.ts
+function shareBuilder(source, target, parameters) {
+	const operations = [];
+	function add(...operation) {
+		operations.push(operation);
+		return builder;
+	}
+	async function toString() {
+		const request = {
+			version: 1,
+			route: target,
+			parameters,
+			operations
+		};
+		validateJson(request);
+		const payload = freeze(request);
+		const response = object(await useHttp({}).transform(() => payload).post(route("dapter.share", { source }), {
+			onHttpException: () => false,
+			onNetworkError: () => false
+		}));
+		exact(response, ["version", "url"]);
+		if (response.version !== 1 || typeof response.url !== "string") throw new Error("Invalid Dapter share response.");
+		const url = new URL(response.url);
+		if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid Dapter share destination.");
+		return response.url;
+	}
+	const builder = {
+		search: (text) => add("search", text),
+		searchField: (...search) => add("searchField", ...search),
+		filter: (field, id, value) => add("filter", field, id, value),
+		globalFilter: (id, value) => add("globalFilter", id, value),
+		searchMatch: (match) => add("searchMatch", match),
+		orderBy: (field, direction = "asc", sortType = "native") => add("orderBy", field, direction, sortType),
+		thenBy: (field, direction = "asc", sortType = "native") => add("thenBy", field, direction, sortType),
+		orderPreset: (id) => add("orderPreset", id),
+		perPage: (size) => add("perPage", size),
+		page: (page) => add("page", page),
+		cursor: (cursor) => add("cursor", cursor),
+		adapterId: (id) => add("adapterId", id),
+		sourceAlias: (alias) => add("sourceAlias", alias),
+		withoutStateKeys: (...keys) => add("withoutStateKeys", ...keys),
+		asUrl: () => add("asUrl"),
+		toString,
+		async toRedirect() {
+			const url = await toString();
+			if (new URL(url).origin !== window.location.origin) throw new Error("The Dapter share destination belongs to a different origin.");
+			window.location.assign(url);
+		}
+	};
+	return builder;
+}
+function useDapter(source) {
+	return { share: (route, parameters = []) => shareBuilder(source, route, parameters) };
+}
 // resources/js/index.ts
 const version = version$1;
-export { DataAdapter_default as DataAdapter, defineActions, useDataAdapter, version };
+export { DataAdapter_default as DataAdapter, defineActions, useDapter, useDataAdapter, version };
 
 //# sourceMappingURL=index.js.map

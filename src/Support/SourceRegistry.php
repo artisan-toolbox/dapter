@@ -35,6 +35,17 @@ final class SourceRegistry
         return $this->sources[$alias] ?? null;
     }
 
+    /**
+     * @internal
+     *
+     * @param  class-string<DataSource>  $class
+     * @return list<string>
+     */
+    public function aliasesFor(string $class): array
+    {
+        return array_keys($this->sources, $class, true);
+    }
+
     /** @var array<string,LiveDefinition> */
     private array $live = [];
 

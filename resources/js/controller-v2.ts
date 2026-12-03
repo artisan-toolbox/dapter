@@ -673,6 +673,7 @@ export function createV2Controller(props: SourceAdapterProps): {
                         ? {
                               headers: {
                                   'X-Dapter-Browser-State': '1',
+                                  'X-Dapter-Share-Token': '1',
                                   ...(expectedVersion
                                       ? { 'X-Dapter-State-Version': expectedVersion }
                                       : {}),
@@ -1184,9 +1185,11 @@ export function createV2Controller(props: SourceAdapterProps): {
             resetContext: own(resetContext),
             share: () => {
                 const accepted = session.value.accepted;
-                return mounted && captured === epoch && accepted
-                    ? browser.share(accepted.window?.start ?? accepted.page.requested)
-                    : null;
+                if (!mounted || captured !== epoch || !accepted) return null;
+                const { page, window } = accepted;
+                return window
+                    ? browser.share(window.start, window.shareToken)
+                    : browser.share(page.requested, page.shareToken);
             },
             restartPolling: () => {
                 if (mounted && captured === epoch) restartPolling();

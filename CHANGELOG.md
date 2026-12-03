@@ -28,6 +28,12 @@ Replace the standalone PHP analysis, lint, and unit-test steps and the frontend 
 
 ## Unreleased
 
+- Require the main CI matrix and native database workflow before publishing a release with Maintainer.
+
+- Export `useDapter(source).share()` for Vue callers that need to request a share link from Laravel without mounting a listing. It mirrors the PHP share builder and resolves its URL or redirects after an authorized backend read.
+
+- Generate portable share URLs from concrete PHP data sources that use `SharesDataSource`. Configure the destination and listing criteria with `DataShare` and return an absolute URL or a Laravel redirect. Vue uses the token from its accepted read when supported and still exports links synchronously.
+
 - Test PHP 8.5 and 8.6 in CI with the Maintainer 1.14.4 setup action.
 
 - Run required PHP and frontend checks through Maintainer 1.14.3. Use four workers for Pest on Unix and for Vitest. Run Pest serially on native Windows runners.

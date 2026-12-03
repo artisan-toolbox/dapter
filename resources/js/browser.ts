@@ -285,14 +285,14 @@ export function createBrowser(options: Options) {
             if (defaultState) sweepSnapshots(options.source, policy);
         },
         candidate,
-        share(snapshot: RequestedStateV2): string | null {
+        share(snapshot: RequestedStateV2, portableToken?: string): string | null {
             if (!owner.alive || !policy || !defaults) return null;
             const target = new URL(window.location.href);
             for (const key of owners.keys()) target.searchParams.delete(key);
             if (stateKey(snapshot) !== defaults)
                 target.searchParams.set(
                     owner.key,
-                    shareToken(options.source, policy.version, snapshot),
+                    portableToken ?? shareToken(options.source, policy.version, snapshot),
                 );
             return target.href;
         },

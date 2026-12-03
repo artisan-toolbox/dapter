@@ -6,6 +6,7 @@ import { stateKey } from './requested-state.js';
 
 export type LoadedWindow = {
     readonly start: SourceRequestedStateV2;
+    readonly shareToken?: string;
     readonly consumed: readonly string[];
     readonly stopped: boolean;
 };
@@ -108,6 +109,7 @@ export function acceptWindow(
             ...incoming,
             window: {
                 start: incoming.page.requested,
+                ...(incoming.page.shareToken ? { shareToken: incoming.page.shareToken } : {}),
                 consumed: [boundary(incoming.page.requested)],
                 stopped: false,
             },

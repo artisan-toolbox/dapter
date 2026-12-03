@@ -36,12 +36,14 @@ try {
     assert.deepEqual(Object.keys(built).sort(), [
         'DataAdapter',
         'defineActions',
+        'useDapter',
         'useDataAdapter',
         'version',
     ]);
     assert.equal(built.version, metadata.version);
     assert.equal(typeof built.DataAdapter, 'object');
     assert.equal(typeof built.DataAdapter.setup, 'function');
+    assert.equal(typeof built.useDapter, 'function');
     assert.match(
         await readFile(join(root, 'dist/index.js'), 'utf8'),
         /import\s+\{[^}]*\bHttpNetworkError\b[^}]*\}\s+from\s+['"]@inertiajs\/core['"]/,
@@ -69,6 +71,7 @@ try {
         'resources/js/native-action-types.d.ts',
         'resources/js/native-action-types-node.d.ts',
         'resources/js/useDataAdapter.ts',
+        'resources/js/useDapter.ts',
         'resources/js/protocol.ts',
         'resources/js/protocol-v2.ts',
         'resources/js/controller-v2.ts',
@@ -154,7 +157,7 @@ assert.equal(corpus.fixture.rows[0].values.zero, 0);
 const dapterCore = findPackageJSON('@inertiajs/core', import.meta.resolve('@artisan-toolbox/dapter/dist'));
 const inertiaCore = findPackageJSON('@inertiajs/core', import.meta.resolve('@inertiajs/vue3'));
 assert.equal(await realpath(dapterCore), await realpath(inertiaCore));
-assert.deepEqual(Object.keys(dapter).sort(), ['DataAdapter', 'defineActions', 'useDataAdapter', 'version']);
+assert.deepEqual(Object.keys(dapter).sort(), ['DataAdapter', 'defineActions', 'useDapter', 'useDataAdapter', 'version']);
 assert.equal(typeof dapter.DataAdapter.setup, 'function');
 assert.equal(typeof dapter.useDataAdapter, 'function');
 for (const path of ['resources/js/adapter.ts', 'resources/js/useDataAdapter.ts', 'resources/js/protocol.ts', 'resources/js/DataAdapter.vue', 'dist/index.js', 'contracts/other.json', 'contracts/updates-v1.json', 'resources/contracts/updates-v1.json', 'resources/contracts/read-v1.json']) {

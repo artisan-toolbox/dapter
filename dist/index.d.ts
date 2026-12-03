@@ -685,6 +685,35 @@ export declare function useDataAdapter<Row>(source: MaybeRefOrGetter<string>, op
   decodeRow: (value: unknown) => Row;
 }): DataAdapterHandle<Row>;
 export declare function useDataAdapter(source: string): DataAdapterHandle;
+type JsonValue = Scalar | readonly JsonValue[] | {
+  readonly [key: string]: JsonValue;
+};
+type FilterValue = Scalar | readonly Scalar[];
+type Direction = 'asc' | 'desc';
+type ShareCommands = {
+  search: [text: string];
+  searchField: [field: string, value: string | number, matchType: Exclude<MatchType, 'vector'>] | [field: string, value: readonly number[], matchType: 'vector'];
+  filter: [field: string, id: string, value: FilterValue];
+  globalFilter: [id: string, value: FilterValue];
+  searchMatch: [match: SearchMatch];
+  orderBy: [field: string, direction?: Direction, sortType?: SortType];
+  thenBy: [field: string, direction?: Direction, sortType?: SortType];
+  orderPreset: [id: string];
+  perPage: [size: number];
+  page: [page: number];
+  cursor: [cursor: string | null];
+  adapterId: [id: string];
+  sourceAlias: [alias: string];
+  withoutStateKeys: [...keys: string[]];
+  asUrl: [];
+};
+type DataShareBuilder = { [Command in keyof ShareCommands]: (...args: ShareCommands[Command]) => DataShareBuilder; } & {
+  toString: () => Promise<string>;
+  toRedirect: () => Promise<void>;
+};
+export declare function useDapter(source: string): {
+  share: (route: string, parameters?: JsonValue) => DataShareBuilder;
+};
 export declare const version: string;
-export { type AcceptedState, type AcceptedStateV2, type ActionControls, type ActionDefinition, type ActionDefinitions, type ActionHttpOptions, type ActionMetadata, type ActionMetadataMap, type ActionTransport, type ActionVisitOptions, type ActionsOf, type AdapterDefinition, type AdapterError, type AdapterMetadata, type AsyncOutcome, type ChannelDescriptor, type CursorPaging, type DapterEcho, type DapterEchoChannel, _default as DataAdapter, type DataAdapterHandle, type DataAdapterOptions, type DataAdapterProps, type DataAdapterSlot, type DefinitionDecoder, type FieldCapability, type FieldDefinition, type FieldSelection, type FieldView, type FieldsView, type FilterDefinition, type FilterInput, type FilterSelection, type FullTextPolicy, type GlobalOrderDefinition, type GlobalSearchDefinition, type GlobalView, type InfiniteControls, type InfiniteOptions, type IntegrationError, type LocalePolicy, type MatchType, type OffsetPaging, type OrderDefinition, type OrderInput, type OrderSelection, type PagingDefinition, type PagingPosition, type PagingSelection, type PollingOptions, type ReadonlyDeep, type RequestedState, type RequestedStateV2, type RowId, type RowRecords, type Scalar, type SearchDefinition, type SearchInput, type SearchMatch, type SearchSelection, type SimplePaging, type SortType, type SourcePaging, type SourceRequestedStateV2, type StabilityDefinition, type StabilityTerm, type StateOptions, type UnreadyPaging, type VectorPolicy, type WriteOutcome };
+export { type AcceptedState, type AcceptedStateV2, type ActionControls, type ActionDefinition, type ActionDefinitions, type ActionHttpOptions, type ActionMetadata, type ActionMetadataMap, type ActionTransport, type ActionVisitOptions, type ActionsOf, type AdapterDefinition, type AdapterError, type AdapterMetadata, type AsyncOutcome, type ChannelDescriptor, type CursorPaging, type DapterEcho, type DapterEchoChannel, _default as DataAdapter, type DataAdapterHandle, type DataAdapterOptions, type DataAdapterProps, type DataAdapterSlot, type DataShareBuilder, type DefinitionDecoder, type FieldCapability, type FieldDefinition, type FieldSelection, type FieldView, type FieldsView, type FilterDefinition, type FilterInput, type FilterSelection, type FullTextPolicy, type GlobalOrderDefinition, type GlobalSearchDefinition, type GlobalView, type InfiniteControls, type InfiniteOptions, type IntegrationError, type LocalePolicy, type MatchType, type OffsetPaging, type OrderDefinition, type OrderInput, type OrderSelection, type PagingDefinition, type PagingPosition, type PagingSelection, type PollingOptions, type ReadonlyDeep, type RequestedState, type RequestedStateV2, type RowId, type RowRecords, type Scalar, type SearchDefinition, type SearchInput, type SearchMatch, type SearchSelection, type SimplePaging, type SortType, type SourcePaging, type SourceRequestedStateV2, type StabilityDefinition, type StabilityTerm, type StateOptions, type UnreadyPaging, type VectorPolicy, type WriteOutcome };
 //# sourceMappingURL=index.d.ts.map
