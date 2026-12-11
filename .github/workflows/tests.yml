@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up CI tools
-        uses: artisan-toolbox/maintainer@c46eefa9d82cdfcd53c83c06c810ca2d3b0c7c33 # 1.14.4
+        uses: artisan-toolbox/maintainer@2cda2427f61fca0a2e476db8d092927d844def15 # 1.14.8
         with:
           php-version: ${{ matrix.php }}
           php-extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl
