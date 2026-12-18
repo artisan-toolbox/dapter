@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up CI dependencies
-        uses: artisan-toolbox/maintainer@c46eefa9d82cdfcd53c83c06c810ca2d3b0c7c33 # 1.14.4
+        uses: artisan-toolbox/maintainer@98bb884440f3416d645faedf4299b15eddb8061f # 1.15.0
         with:
           php-version: ${{ matrix.php }}
           php-extensions: dom, curl, libxml, mbstring, zip, fileinfo, pdo_sqlite, pdo_mysql, pdo_pgsql, bcmath, intl
